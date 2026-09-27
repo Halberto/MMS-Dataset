@@ -8,12 +8,20 @@ from types import SimpleNamespace
 
 import pandas as pd
 
+# The workflow is executed as a script, so sibling source directories are not
+# automatically importable. Resolve them relative to this file instead of
+# depending on the caller's PYTHONPATH.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+BASELINE_DIR = REPO_ROOT / "src" / "baseline"
+FEATURES_DIR = REPO_ROOT / "src" / "features"
+sys.path.insert(0, str(BASELINE_DIR))
+
 import train_fusion_ml as fusion_train
 import train_sequence_branch as sequence_train
 import mms_deterministic_checker as det_checker
 
 
-BASE_PATH = Path(__file__).resolve().parents[1]
+BASE_PATH = REPO_ROOT
 DEFAULT_CAPTURE_CSV = str(BASE_PATH / "data" / "raw" / "mms_capture_normalized.csv.gz")
 DEFAULT_FEATURE_CSV = str(BASE_PATH / "data" / "sample" / "mms_ml_features_100k.csv")
 DEFAULT_SEQUENCE_CSV = str(BASE_PATH / "data" / "sample" / "mms_sequence_windows.csv")
@@ -113,8 +121,8 @@ def is_default_path(actual_path: str, default_path: str) -> bool:
 def should_rebuild_inputs(args: argparse.Namespace) -> bool:
     return (
         args.rebuild_derived_inputs
-        or not is_default_path(args.label_csv, DEFAULT_LABEL_CSV)
-        or not is_default_path(args.scenario_summary_csv, DEFAULT_SCENARIO_SUMMARY_CSV)
+        or not os.path.exists(args.feature_csv)
+        or not os.path.exists(args.sequence_csv)
     )
 
 
@@ -126,7 +134,7 @@ def rebuild_inputs(args: argparse.Namespace) -> tuple[str, str]:
 
     feature_command = [
         sys.executable,
-        os.path.join(os.path.dirname(__file__), "feature_synthesizer.py"),
+        str(FEATURES_DIR / "feature_synthesizer.py"),
         "--input-csv",
         args.capture_csv,
         "--results-csv",
@@ -145,11 +153,11 @@ def rebuild_inputs(args: argparse.Namespace) -> tuple[str, str]:
         args.label_column,
     ]
     print("\nRebuilding feature CSV from the provided labels...")
-    subprocess.run(feature_command, check=True, cwd=os.path.dirname(__file__))
+    subprocess.run(feature_command, check=True, cwd=BASE_PATH)
 
     sequence_command = [
         sys.executable,
-        os.path.join(os.path.dirname(__file__), "build_sequence_windows.py"),
+        str(FEATURES_DIR / "build_sequence_windows.py"),
         "--feature-csv",
         rebuilt_feature_csv,
         "--output-csv",
@@ -158,7 +166,7 @@ def rebuild_inputs(args: argparse.Namespace) -> tuple[str, str]:
         args.label_column,
     ]
     print("\nRebuilding sequence windows from the rebuilt feature CSV...")
-    subprocess.run(sequence_command, check=True, cwd=os.path.dirname(__file__))
+    subprocess.run(sequence_command, check=True, cwd=BASE_PATH)
 
     return rebuilt_feature_csv, rebuilt_sequence_csv
 
@@ -238,6 +246,7 @@ def build_rules_args(args: argparse.Namespace, output_dir: str) -> SimpleNamespa
         include_expert_features=True,
         keep_identity_features=False,
         extra_drop_columns=build_rules_only_drop_columns(args.feature_csv, args.label_column),
+        synthetic_policy="exclude",
     )
 
 
@@ -565,11 +574,19 @@ def run_strict_rules_reference(args: argparse.Namespace, output_dir: str) -> tup
 
 
 def run_scenario_review(args: argparse.Namespace, output_dir: str, sequence_predictions_csv: str) -> None:
+    exporter = Path(__file__).with_name("export_scenario_review.py")
+    if not exporter.exists():
+        print(
+            "Scenario-review exporter is not included; using the released reviewed "
+            f"labels at {args.scenario_summary_csv} and {args.label_csv}."
+        )
+        return
+
     review_dir = os.path.join(output_dir, "scenario_review")
     os.makedirs(review_dir, exist_ok=True)
     command = [
         sys.executable,
-        os.path.join(os.path.dirname(__file__), "export_scenario_review.py"),
+        str(exporter),
         "--scenario-summary-csv",
         args.scenario_summary_csv,
         "--label-csv",
@@ -583,7 +600,7 @@ def run_scenario_review(args: argparse.Namespace, output_dir: str, sequence_pred
         "--output-dir",
         review_dir,
     ]
-    subprocess.run(command, check=True, cwd=os.path.dirname(__file__))
+    subprocess.run(command, check=True, cwd=BASE_PATH)
 
 
 def build_summary_rows(

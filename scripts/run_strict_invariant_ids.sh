@@ -41,7 +41,7 @@ python src/evaluation/compare_request_vs_report_detection.py \
   --alerts-csv "$ALERTS" \
   --attack-tags-csv data/raw/mms_capture_attack_tags.csv \
   --labels-csv data/labels/mms_full_capture_supervised_labels.csv \
-  --baseline-json "$BASELINE" \
+  --baseline-json "$PREBUILT_BASELINE" \
   --output-md "$OUT_DIR/request_vs_report_comparison_strict.md" \
   --output-json "$OUT_DIR/request_vs_report_comparison_strict.json"
 

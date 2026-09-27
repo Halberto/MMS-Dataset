@@ -212,5 +212,10 @@ def main() -> int:
     return 0
 
 
+def test_strict_invariant_mode() -> None:
+    """Expose the standalone verification as a pytest test."""
+    assert main() == 0
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

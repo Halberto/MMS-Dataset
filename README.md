@@ -37,3 +37,21 @@ This Git repository contains the baseline IDS implementation, reviewed labels, s
 - The live capture and protocol-dissection tooling used to build the full corpus from the lab capture stream
 
 See `docs/artifact_overview.md`, `docs/dataset_description.md`, and `docs/reproduction.md` for the artifact boundary and reproduction path.
+
+## Reproduce locally
+
+Use Python 3.9 or newer from the repository root:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pytest -q
+bash scripts/run_baseline.sh
+bash scripts/build_features.sh
+bash scripts/reproduce_tables.sh
+```
+
+The requirements file contains all runtime and test dependencies used by the
+included Python source and verification suite.

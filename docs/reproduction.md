@@ -10,13 +10,25 @@ This artifact supports two levels of reproduction:
 Recommended quick-start commands:
 
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pytest -q
 bash scripts/run_baseline.sh
 bash scripts/build_features.sh
 bash scripts/reproduce_tables.sh
 ```
 
+The dependency manifest includes both runtime and test libraries. Python 3.9 or
+newer is required. Once the virtual environment is activated, the shell scripts
+use its `python` executable.
+
 These commands validate the shipped sample subset under `data/sample/`, the reviewed labels under `data/labels/`, and the expected-output checks under `results/expected_outputs/`.
+
+The reviewed scenario CSVs are released inputs. The original scenario-review
+export helper is not part of this artifact, so the baseline workflow validates
+and uses the shipped review files without attempting to regenerate them.
 
 ## Paper-Scale Reproduction
 
